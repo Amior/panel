@@ -1,21 +1,27 @@
 import asyncio
 
 from app import notification
-from app.core.hosts import host_manager
+from app.core.hosts import clear_admin_host_overrides_cache, host_manager
 from app.db import AsyncSession
 from app.db.crud.host import (
     create_host,
+    delete_admin_host_override,
+    delete_host_overrides_for_hosts,
+    get_admin_host_overrides,
     get_host_by_id,
     get_hosts,
     modify_host,
     modify_hosts as crud_modify_hosts,
     remove_host,
     remove_hosts,
+    set_admin_host_override,
 )
 from app.db.models import ProxyHost
 from app.models.admin import AdminDetails
 from app.models.client_template import ClientTemplateType
 from app.models.host import (
+    AdminHostItem,
+    AdminHostRename,
     BaseHost,
     BulkHostsActionResponse,
     BulkHostSelection,
@@ -24,6 +30,7 @@ from app.models.host import (
     RemoveHostsResponse,
 )
 from app.operation import BaseOperation
+from app.subscription.config_cache import clear_sub_config_cache
 from app.utils.logger import get_logger
 
 logger = get_logger("host-operation")
@@ -32,6 +39,51 @@ logger = get_logger("host-operation")
 class HostOperation(BaseOperation):
     async def get_hosts(self, db: AsyncSession, query: HostListQuery) -> list[BaseHost]:
         return await get_hosts(db=db, query=query)
+
+    async def get_admin_hosts(self, db: AsyncSession, admin: AdminDetails) -> list[AdminHostItem]:
+        """List hosts with this admin's custom names applied."""
+        db_hosts = await get_hosts(db=db)
+        overrides = await get_admin_host_overrides(db, admin.id)
+        return [
+            AdminHostItem(
+                id=host.id,
+                remark=overrides.get(host.id, host.remark),
+                original_remark=host.remark,
+                allow_admin_rename=bool(host.allow_admin_rename),
+                is_disabled=bool(host.is_disabled),
+                has_override=host.id in overrides,
+                priority=host.priority,
+            )
+            for host in db_hosts
+        ]
+
+    async def rename_admin_host(
+        self, db: AsyncSession, host_id: int, payload: AdminHostRename, admin: AdminDetails
+    ) -> AdminHostItem:
+        """Set (or clear) this admin's custom name for a host the manager allows renaming."""
+        db_host = await self.get_validated_host(db, host_id)
+        if not db_host.allow_admin_rename:
+            await self.raise_error("Renaming is not allowed for this host", 403, db=db)
+
+        if payload.remark is None:
+            await delete_admin_host_override(db, admin.id, host_id)
+        else:
+            await set_admin_host_override(db, admin.id, host_id, payload.remark)
+
+        await clear_admin_host_overrides_cache()
+        clear_sub_config_cache()
+
+        logger.info(f'Host "{host_id}" renamed by admin "{admin.username}"')
+
+        return AdminHostItem(
+            id=db_host.id,
+            remark=payload.remark if payload.remark is not None else db_host.remark,
+            original_remark=db_host.remark,
+            allow_admin_rename=bool(db_host.allow_admin_rename),
+            is_disabled=bool(db_host.is_disabled),
+            has_override=payload.remark is not None,
+            priority=db_host.priority,
+        )
 
     async def validate_subscription_templates(self, db: AsyncSession, host: CreateHost) -> None:
         if not host.subscription_templates or host.subscription_templates.xray is None:
@@ -110,6 +162,10 @@ class HostOperation(BaseOperation):
 
         db_host = await modify_host(db=db, db_host=db_host, modified_host=modified_host)
 
+        if not db_host.allow_admin_rename:
+            await delete_host_overrides_for_hosts(db, [db_host.id])
+            await clear_admin_host_overrides_cache()
+
         logger.info(f'Host "{db_host.id}" modified by admin "{admin.username}"')
 
         host = BaseHost.model_validate(db_host)
@@ -128,6 +184,8 @@ class HostOperation(BaseOperation):
     async def remove_host(self, db: AsyncSession, host_id: int, admin: AdminDetails):
         db_host = await self.get_validated_host(db, host_id)
         await self.check_download_hosts_unused(db, {db_host.id})
+        await delete_host_overrides_for_hosts(db, [db_host.id])
+        await clear_admin_host_overrides_cache()
         await remove_host(db, db_host)
         logger.info(f'Host "{db_host.id}" deleted by admin "{admin.username}"')
 
@@ -162,6 +220,10 @@ class HostOperation(BaseOperation):
             raise
 
         db_hosts = await get_hosts(db=db)
+        disabled_rename_ids = [host.id for host in db_hosts if not host.allow_admin_rename]
+        if disabled_rename_ids:
+            await delete_host_overrides_for_hosts(db, disabled_rename_ids)
+            await clear_admin_host_overrides_cache()
         await host_manager.add_hosts(db, db_hosts)
 
         logger.info(f'Host\'s has been modified by admin "{admin.username}"')
@@ -186,6 +248,9 @@ class HostOperation(BaseOperation):
 
         host_ids = [h.id for h in db_hosts]
         await self.check_download_hosts_unused(db, set(host_ids))
+
+        await delete_host_overrides_for_hosts(db, host_ids)
+        await clear_admin_host_overrides_cache()
 
         # Batch delete using CRUD function
         await remove_hosts(db, host_ids)

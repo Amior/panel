@@ -964,6 +964,7 @@ export interface BaseHost {
   noise_settings?: NoiseSettings | null;
   random_user_agent?: boolean;
   use_sni_as_host?: boolean;
+  allow_admin_rename?: boolean;
   vless_route?: string | null;
   priority: number;
   status?: UserStatus[] | null;
@@ -1598,6 +1599,7 @@ export interface CreateHost {
   noise_settings?: NoiseSettings | null;
   random_user_agent?: boolean;
   use_sni_as_host?: boolean;
+  allow_admin_rename?: boolean;
   vless_route?: string | null;
   priority: number;
   status?: UserStatus[] | null;

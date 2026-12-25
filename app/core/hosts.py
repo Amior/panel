@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import on_shutdown, on_startup
 from app.core.manager import core_manager
 from app.db import GetDB
-from app.db.crud.host import get_host_by_id, get_hosts, upsert_inbounds
+from app.db.crud.host import get_admin_host_overrides, get_host_by_id, get_hosts, upsert_inbounds
 from app.db.models import ProxyHostSecurity
 from app.models.host import (
     BaseHost,
@@ -832,6 +832,17 @@ class HostManager:
 
 
 host_manager: HostManager = HostManager()
+
+
+@cached(ttl=10)
+async def get_cached_admin_host_overrides(admin_id: int) -> dict[int, str]:
+    """Return one admin's custom host names, cached briefly like the host list."""
+    async with GetDB() as db:
+        return await get_admin_host_overrides(db, admin_id)
+
+
+async def clear_admin_host_overrides_cache() -> None:
+    await get_cached_admin_host_overrides.cache.clear()
 
 
 @on_startup

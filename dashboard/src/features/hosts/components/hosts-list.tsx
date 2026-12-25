@@ -192,6 +192,7 @@ export default function HostsList({
       allowinsecure: host.allowinsecure || false,
       random_user_agent: host.random_user_agent || false,
       use_sni_as_host: host.use_sni_as_host || false,
+      allow_admin_rename: host.allow_admin_rename || false,
       vless_route: host.vless_route || '',
       priority: host.priority || 0,
       is_disabled: host.is_disabled || false,
@@ -392,6 +393,7 @@ export default function HostsList({
         is_disabled: host.is_disabled || false,
         random_user_agent: host.random_user_agent || false,
         use_sni_as_host: host.use_sni_as_host || false,
+        allow_admin_rename: host.allow_admin_rename || false,
         vless_route: host.vless_route || undefined,
         priority: newPriority,
         ech: host.ech,
@@ -601,6 +603,7 @@ export default function HostsList({
         is_disabled: host.is_disabled || false,
         random_user_agent: host.random_user_agent || false,
         use_sni_as_host: host.use_sni_as_host || false,
+        allow_admin_rename: host.allow_admin_rename ?? false,
         vless_route: host.vless_route || undefined,
         priority: index, // New priority based on position
         ech: host.ech,

@@ -1365,6 +1365,24 @@ const HostModal: React.FC<HostModalProps> = ({ isDialogOpen, onOpenChange, onSub
                           )}
                         />
 
+                        <FormField
+                          control={form.control}
+                          name="allow_admin_rename"
+                          render={({ field }) => (
+                            <FormItem className="flex cursor-pointer flex-row items-center justify-between space-y-0 rounded-lg border p-4" onClick={() => field.onChange(!field.value)}>
+                              <div className="space-y-0.5">
+                                <FormLabel className="text-base">{t('hostsDialog.allowAdminRename')}</FormLabel>
+                                <p className="text-muted-foreground text-xs">{t('hostsDialog.allowAdminRenameInfo')}</p>
+                              </div>
+                              <FormControl>
+                                <div onClick={e => e.stopPropagation()}>
+                                  <Switch checked={field.value} onCheckedChange={field.onChange} />
+                                </div>
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
                             <h4 className="text-sm font-medium">{t('hostsDialog.httpHeaders')}</h4>

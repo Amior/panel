@@ -5,7 +5,7 @@ from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import ProxyHost, ProxyInbound
+from app.db.models import AdminHostOverride, ProxyHost, ProxyInbound
 from app.models.host import CreateHost, HostListQuery
 
 
@@ -230,4 +230,48 @@ async def remove_hosts(db: AsyncSession, host_ids: list[int]) -> None:
         return
 
     await db.execute(delete(ProxyHost).where(ProxyHost.id.in_(host_ids)))
+    await db.commit()
+
+
+async def get_admin_host_overrides(db: AsyncSession, admin_id: int) -> dict[int, str]:
+    """Return ``{host_id: custom_remark}`` for one admin."""
+    stmt = select(AdminHostOverride).where(AdminHostOverride.admin_id == admin_id)
+    result = await db.execute(stmt)
+    return {row.host_id: row.remark for row in result.scalars().all()}
+
+
+async def get_admin_host_override(db: AsyncSession, admin_id: int, host_id: int) -> AdminHostOverride | None:
+    stmt = select(AdminHostOverride).where(
+        AdminHostOverride.admin_id == admin_id, AdminHostOverride.host_id == host_id
+    )
+    result = await db.execute(stmt)
+    return result.scalar_one_or_none()
+
+
+async def set_admin_host_override(db: AsyncSession, admin_id: int, host_id: int, remark: str) -> AdminHostOverride:
+    override = await get_admin_host_override(db, admin_id, host_id)
+    if override is None:
+        override = AdminHostOverride(admin_id=admin_id, host_id=host_id, remark=remark)
+        db.add(override)
+    else:
+        override.remark = remark
+    await db.commit()
+    await db.refresh(override)
+    return override
+
+
+async def delete_admin_host_override(db: AsyncSession, admin_id: int, host_id: int) -> None:
+    await db.execute(
+        delete(AdminHostOverride).where(
+            AdminHostOverride.admin_id == admin_id, AdminHostOverride.host_id == host_id
+        )
+    )
+    await db.commit()
+
+
+async def delete_host_overrides_for_hosts(db: AsyncSession, host_ids: list[int]) -> None:
+    """Drop every admin's custom name for the given hosts."""
+    if not host_ids:
+        return
+    await db.execute(delete(AdminHostOverride).where(AdminHostOverride.host_id.in_(host_ids)))
     await db.commit()

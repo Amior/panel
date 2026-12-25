@@ -1,4 +1,5 @@
 import MainSection from '@/features/hosts/components/hosts-list'
+import MyHostsView from '@/features/hosts/components/my-hosts-view'
 import { mapHostTransportSettingsForApi, type HostFormValues } from '@/features/hosts/forms/host-form'
 import PageHeader from '@/components/layout/page-header'
 import { Separator } from '@/components/ui/separator'
@@ -16,6 +17,7 @@ export default function HostsPage() {
   const { admin } = useAdmin()
   const canCreateHosts = hasPermission(admin, 'hosts', 'create')
   const canUpdateHosts = hasPermission(admin, 'hosts', 'update')
+  const canRenameHosts = hasPermission(admin, 'hosts', 'rename')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingHost, setEditingHost] = useState<BaseHost | null>(null)
   const { data, refetch, isFetching } = useQuery({
@@ -236,6 +238,20 @@ export default function HostsPage() {
       toast.error(toastMessage)
       return { status: 500 }
     }
+  }
+
+  if (canRenameHosts && !canUpdateHosts) {
+    return (
+      <div className="flex w-full flex-col items-start gap-2 pb-8">
+        <div className="w-full transform-gpu">
+          <PageHeader title="hosts" description="myHosts.pageDescription" />
+          <Separator />
+        </div>
+        <div className="w-full p-4">
+          <MyHostsView />
+        </div>
+      </div>
+    )
   }
 
   return (

@@ -68,6 +68,7 @@ export interface HostFormValues {
   is_disabled: boolean
   random_user_agent: boolean
   use_sni_as_host: boolean
+  allow_admin_rename: boolean
   vless_route?: string
   priority: number
   ech_config_list?: string
@@ -511,6 +512,7 @@ export const HostFormSchema = z.object({
   allowinsecure: z.boolean().default(false),
   random_user_agent: z.boolean().default(false),
   use_sni_as_host: z.boolean().default(false),
+  allow_admin_rename: z.boolean().default(false),
   vless_route: z.union([z.literal(''), z.string().regex(/^[0-9a-fA-F]{4}$/, 'VLESS route must be exactly 4 hex characters')]).optional(),
   priority: z.number().default(0),
   is_disabled: z.boolean().default(false),
@@ -648,6 +650,7 @@ export const hostFormDefaultValues: HostFormValues = {
   is_disabled: false,
   random_user_agent: false,
   use_sni_as_host: false,
+  allow_admin_rename: false,
   vless_route: '',
   priority: 0,
   ech_config_list: undefined,

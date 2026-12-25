@@ -1110,7 +1110,8 @@
         "update_core": "Update core",
         "stats": "View statistics",
         "logs": "View logs",
-        "read_general": "View general"
+        "read_general": "View general",
+        "rename": "Rename"
       },
       "users": {
         "reset_usage": "Reset user usage",
@@ -1964,7 +1965,9 @@
       "reserved": "Reserved (e.g. 0,0,0)",
       "dns": "DNS servers",
       "dnsHint": "Leave empty to use system DNS"
-    }
+    },
+    "allowAdminRename": "Allow admins to rename",
+    "allowAdminRenameInfo": "When enabled, admins with the rename permission can set their own name for this host. It is shown in their users' configs."
   },
   "inbound": "Inbound",
   "inbounds": "Inbounds",
@@ -4220,5 +4223,21 @@
     "updateCommandLabel": "Connect via SSH and run:",
     "closeBanner": "Close update notification",
     "needsUpdate": "Needs update"
+  },
+  "myHosts": {
+    "pageDescription": "Set custom names for the hosts you are allowed to rename",
+    "rename": "Rename",
+    "renameTitle": "Rename Host",
+    "renameDescription": "This name is only used for your own users' configs.",
+    "enterName": "Enter a name",
+    "customName": "Custom name",
+    "defaultName": "Default name",
+    "resetToDefault": "Reset to default",
+    "renameSuccess": "Host renamed successfully",
+    "renameFailed": "Failed to rename host",
+    "resetSuccess": "Host name reset to default",
+    "resetFailed": "Failed to reset host name",
+    "emptyTitle": "No hosts available to rename",
+    "emptyDescription": "The manager has not allowed renaming any host yet."
   }
 }

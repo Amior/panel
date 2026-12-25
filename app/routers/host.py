@@ -2,7 +2,15 @@ from fastapi import APIRouter, Depends, status
 
 from app.db import AsyncSession, get_db
 from app.models.admin import AdminDetails
-from app.models.host import BaseHost, BulkHostsActionResponse, BulkHostSelection, CreateHost, RemoveHostsResponse
+from app.models.host import (
+    AdminHostItem,
+    AdminHostRename,
+    BaseHost,
+    BulkHostsActionResponse,
+    BulkHostSelection,
+    CreateHost,
+    RemoveHostsResponse,
+)
 from app.operation import OperatorType
 from app.operation.host import HostOperation
 from app.utils import responses
@@ -34,6 +42,30 @@ async def get_hosts(
     Get proxy hosts.
     """
     return await host_operator.get_hosts(db=db, query=query)
+
+
+@router.get("s/my", response_model=list[AdminHostItem])
+async def get_my_hosts(
+    db: AsyncSession = Depends(get_db),
+    admin: AdminDetails = Depends(require_permission("hosts", "rename")),
+):
+    """
+    Get hosts with this admin's custom names applied.
+    """
+    return await host_operator.get_admin_hosts(db=db, admin=admin)
+
+
+@router.put("s/my/{host_id}", response_model=AdminHostItem, responses={403: responses._403, 404: responses._404})
+async def rename_my_host(
+    host_id: int,
+    payload: AdminHostRename,
+    db: AsyncSession = Depends(get_db),
+    admin: AdminDetails = Depends(require_permission("hosts", "rename")),
+):
+    """
+    Set a custom name for a host (send ``null`` to reset to the manager's name).
+    """
+    return await host_operator.rename_admin_host(db=db, host_id=host_id, payload=payload, admin=admin)
 
 
 @router.post("/", response_model=BaseHost, status_code=status.HTTP_201_CREATED)

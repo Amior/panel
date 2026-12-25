@@ -643,6 +643,7 @@ class ProxyHost(Base, IdMixin):
     noise_settings: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True), default=None)
     random_user_agent: Mapped[bool] = mapped_column(default=False, server_default="0")
     use_sni_as_host: Mapped[bool] = mapped_column(default=False, server_default="0")
+    allow_admin_rename: Mapped[bool] = mapped_column(default=False, server_default="0")
     http_headers: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True), default=None)
     transport_settings: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True), default=None)
     mux_settings: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True), default=None)
@@ -657,6 +658,19 @@ class ProxyHost(Base, IdMixin):
     subscription_templates: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True), default=None)
     final_mask_settings: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True), default=None)
     cipher_suites: Mapped[str | None] = mapped_column(String(1024), default=None)
+
+
+class AdminHostOverride(Base, CreatedAtUTCMixin):
+    """Per-admin custom host name shown in that admin's users' subscriptions."""
+
+    __tablename__ = "admin_host_overrides"
+    __table_args__ = (
+        UniqueConstraint("admin_id", "host_id", name="uq_admin_host_overrides_admin_id_host_id"),
+    )
+
+    admin_id: Mapped[int] = fk_id_column("admins.id", ondelete="CASCADE")
+    host_id: Mapped[int] = fk_id_column("hosts.id", ondelete="CASCADE")
+    remark: Mapped[str] = mapped_column(String(256), nullable=False)
 
 
 class System(Base, IdMixin):

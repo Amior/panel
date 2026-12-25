@@ -79,6 +79,7 @@ class HostsPermissions(_ResourcePermissions):
     create: RoleActionValue | None = None
     read: RoleActionValue | None = None
     update: RoleActionValue | None = None
+    rename: RoleActionValue | None = None
 
 
 class SettingsPermissions(_ResourcePermissions):

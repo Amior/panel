@@ -6,7 +6,7 @@ from datetime import UTC, datetime as dt, timedelta
 
 from jdatetime import date as jd
 
-from app.core.hosts import host_manager
+from app.core.hosts import get_cached_admin_host_overrides, host_manager
 from app.db.crud.wireguard import pick_peer_ip_for_inbound
 from app.db.models import UserStatus
 from app.models.status_emojis import STATUS_EMOJIS
@@ -458,7 +458,16 @@ async def process_inbounds_and_tags(
 ) -> str | bytes:
     proxy_settings = user.proxy_settings.dict()
     proxy_settings["_user_id"] = user.id
-    hosts = await filter_hosts(list((await host_manager.get_hosts()).values()), user.status)
+    all_hosts = await host_manager.get_hosts()
+    admin_id = getattr(getattr(user, "admin", None), "id", None)
+    if admin_id is not None:
+        overrides = await get_cached_admin_host_overrides(admin_id)
+        if overrides:
+            all_hosts = {
+                host_id: host.model_copy(update={"remark": overrides[host_id]}) if host_id in overrides else host
+                for host_id, host in all_hosts.items()
+            }
+    hosts = await filter_hosts(list(all_hosts.values()), user.status)
     if randomize_order and len(hosts) > 1:
         random.shuffle(hosts)
 

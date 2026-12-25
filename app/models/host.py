@@ -923,6 +923,7 @@ class BaseHost(BaseModel):
     noise_settings: NoiseSettings | None = Field(default=None)
     random_user_agent: bool = Field(default=False)
     use_sni_as_host: bool = Field(default=False)
+    allow_admin_rename: bool = Field(default=False)
     vless_route: str | None = Field(default=None, pattern=r"^$|^[0-9a-fA-F]{4}$")
     priority: int
     status: set[UserStatus] | None = Field(default_factory=set)
@@ -1016,3 +1017,30 @@ class HostListQuery(BaseModel):
     ids: list[int] | None = None
     offset: int = 0
     limit: int = 0
+
+
+class AdminHostItem(BaseModel):
+    """Host as seen by an admin who can rename it for their own users."""
+
+    id: int
+    remark: str
+    original_remark: str
+    allow_admin_rename: bool = False
+    is_disabled: bool = False
+    has_override: bool = False
+    priority: int = 0
+
+
+class AdminHostRename(BaseModel):
+    """Set (or clear, with ``None``) an admin's custom name for a host."""
+
+    remark: str | None = Field(default=None, max_length=256)
+
+    @field_validator("remark", mode="after")
+    @classmethod
+    def validate_remark(cls, v):
+        if v is None:
+            return v
+        if not v:
+            raise ValueError("Remark cannot be empty")
+        return validate_format_variables(v)
