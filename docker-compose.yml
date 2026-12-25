@@ -1,6 +1,6 @@
 services:
   pasarguard:
-    image: ghcr.io/Amior/panel:latest
+    image: ghcr.io/amior/panel:latest
     restart: always
     env_file: .env
     network_mode: host
